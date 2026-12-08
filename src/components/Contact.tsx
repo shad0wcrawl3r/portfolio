@@ -1,5 +1,6 @@
 import { SectionHeader } from './SectionHeader';
 import { hasCaseStudies } from './CaseStudiesWriting';
+import { profile } from '../data/profile';
 
 export function Contact() {
   return (
@@ -12,18 +13,12 @@ export function Contact() {
         </div>
         <div className="term-body">
           <div><span className="p">$</span><span className="cmd">cat contacts.txt</span></div>
-          <div className="out contact-row">
-            <span className="k">github</span>
-            <a href="https://github.com/shad0wcrawl3r">github.com/shad0wcrawl3r</a>
-          </div>
-          <div className="out contact-row">
-            <span className="k">linkedin</span>
-            <a href="https://linkedin.com/in/ashwinbelbase">linkedin.com/in/ashwinbelbase</a>
-          </div>
-          <div className="out contact-row">
-            <span className="k">email</span>
-            <a href="mailto:ashwin@shadowcrawler.dev">ashwin@shadowcrawler.dev</a>
-          </div>
+          {profile.contacts.map(({ k, label, href }) => (
+            <div className="out contact-row" key={k}>
+              <span className="k">{k}</span>
+              <a href={href}>{label}</a>
+            </div>
+          ))}
           <div className="gap" />
           <div><span className="p">$</span><span className="cur" aria-hidden /></div>
         </div>

@@ -71,7 +71,7 @@ function normalize(a: ApiArticle): DevtoPost {
   };
 }
 
-async function fetchPosts(username: string, apiKey: string | undefined, limit: number) {
+export async function fetchPosts(username: string, apiKey: string | undefined, limit: number) {
   const headers: Record<string, string> = {
     Accept: 'application/vnd.forem.api-v1+json',
     'User-Agent': 'portfolio-build',
