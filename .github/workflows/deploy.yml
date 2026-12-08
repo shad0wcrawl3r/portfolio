@@ -3,6 +3,10 @@ on:
   push:
     branches:
       - main
+  # Rebuild daily so new dev.to posts show up without a code change.
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
 permissions:
   contents: read
   pages: write
@@ -16,18 +20,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-      - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/checkout@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: 24
-          cache: pnpm
-      - name: Install depedencies
-        run: pnpm install --frozen-lockfile
-      - name: build project
-        run: pnpm build
+          bun-version-file: package.json
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Build project
+        run: bun run build
+        env:
+          # Optional. Without it the build falls back to the public dev.to feed.
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
