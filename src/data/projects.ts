@@ -24,9 +24,21 @@ export const GH = 'https://github.com/shad0wcrawl3r';
  * Highlighted projects: shown first, full-width, marked FEATURED, in this order.
  * Add or remove slugs here; nothing else needs to change.
  */
-export const HIGHLIGHTED: string[] = ['relay', 'legix'];
+export const HIGHLIGHTED: string[] = ['whisper', 'relay', 'legix'];
 
 // ─── recent / public ───────────────────────────────────────────────
+
+const whisper: Project = {
+  slug: 'whisper',
+  description:
+    'Record, transcribe and translate speech entirely in the browser. whisper.cpp compiled to WebAssembly, running on the GPU through ggml\'s WebGPU backend where the browser supports it and on CPU threads elsewhere. Recordings and models stay on your machine; tiny.en through large-v3, with Nepali to English translation.',
+  stack: ['whisper.cpp', 'webassembly', 'webgpu', 'emscripten', 'react', 'typescript'],
+  status: 'live',
+  meta: 'Speech to text on your own GPU, no server',
+  vcs: 'github',
+  url: `${GH}/portfolio/tree/main/src/whisper`,
+  homepage: 'https://shadowcrawler.dev/whisper/',
+};
 
 const relay: Project = {
   slug: 'relay',
@@ -211,7 +223,7 @@ const nixosHardware: Project = {
 };
 
 export const projects: Project[] = [
-  relay, legix, noctaliaOsk, isolate, ginit, sentinel, highvis, configurator,
+  whisper, relay, legix, noctaliaOsk, isolate, ginit, sentinel, highvis, configurator,
   nixosHardware, intuition, rustyHealthAlert, healthAlert, pyvas, fetcher,
   artifactKeeper, supervisorNotifier, dailyChallenger,
 ];
