@@ -17,13 +17,13 @@ const groups: Group[] = [
 export function Skills() {
   return (
     <section className="kit-skills">
-      <SectionHeader number={2} label="SKILLS" hint="// stack" id="skills" />
+      <SectionHeader number={2} label="Skills" id="skills" />
       <div className="skills-grid">
         {groups.map(({ Icon, label, items }) => (
           <div className="skill-col" key={label}>
             <div className="skill-head">
               <span className="ic"><Icon size={16} strokeWidth={1.5} /></span>
-              <span className="skill-label">{label}</span>
+              <h3 className="skill-label">{label}</h3>
             </div>
             <div className="skill-tags">
               {items.map((it) => (
