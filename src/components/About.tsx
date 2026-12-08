@@ -3,7 +3,7 @@ import { SectionHeader } from './SectionHeader';
 export function About() {
   return (
     <section className="kit-about">
-      <SectionHeader number={1} label="ABOUT" hint="// whoami" id="about" />
+      <SectionHeader number={1} label="About" id="about" />
       <div className="about-grid">
         <div className="about-body">
           <p>
@@ -40,10 +40,10 @@ export function About() {
           {/* </p> */}
         </div>
         <div className="about-side">
-          <div className="about-row"><span className="k">homebase</span><span className="v">kathmandu · nepal</span></div>
-          <div className="about-row"><span className="k">status</span><span className="v accent">● open to oppurtunities</span></div>
-          <div className="about-row"><span className="k">focus</span><span className="v">· infra · r&amp;d</span></div>
-          <div className="about-row"><span className="k">pgp</span><span className="v">TBD — trust me, I’ll overengineer it</span></div>
+          <div className="about-row"><span className="k">Homebase</span><span className="v">Kathmandu, Nepal</span></div>
+          <div className="about-row"><span className="k">Status</span><span className="v">Open to opportunities</span></div>
+          <div className="about-row"><span className="k">Focus</span><span className="v">Infra · R&amp;D</span></div>
+          <div className="about-row"><span className="k">PGP</span><span className="v">TBD — trust me, I’ll overengineer it</span></div>
           {/* <div className="about-row"><span className="k">pgp</span><span className="v">0xA1B2 · C3D4 · E5F6</span></div> */}
         </div>
       </div>
