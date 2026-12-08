@@ -1,5 +1,6 @@
 import { execSync } from 'node:child_process';
-import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { devtoPosts } from './plugins/devto';
@@ -12,7 +13,33 @@ function gitSha() {
   }
 }
 
+// whisper.wasm runs on pthreads, which need SharedArrayBuffer, which needs a
+// cross-origin isolated page. The dev server sends the headers itself; on
+// GitHub Pages (no custom headers) public/whisper/coi-serviceworker.js adds them.
+function crossOriginIsolateWhisper(): Plugin {
+  return {
+    name: 'coi-whisper',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (req.url?.startsWith('/whisper')) {
+          res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+          res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+        }
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      input: {
+        main: resolve(__dirname, 'index.html'),
+        whisper: resolve(__dirname, 'whisper/index.html'),
+      },
+    },
+  },
   server: { allowedHosts: ["sloth", "cardiac-skipper-wildland.ngrok-free.dev"] },
   define: {
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
@@ -21,6 +48,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    crossOriginIsolateWhisper(),
     devtoPosts({
       username: 'shad0wcrawl3r',
       // Shipped only if dev.to can't be reached at build time.

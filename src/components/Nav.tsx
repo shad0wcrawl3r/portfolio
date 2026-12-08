@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { ArrowUpRight, Menu, X } from 'lucide-react';
 
 type NavItem = { id: string; label: string };
 
@@ -73,6 +73,11 @@ export function Nav({ active, onNav }: Props) {
             {i.label}
           </a>
         ))}
+        <span className="sep" aria-hidden />
+        <a href="/whisper/" className="tool" title="Record, transcribe and translate in your browser">
+          Whisper
+          <ArrowUpRight size={13} strokeWidth={1.5} aria-hidden />
+        </a>
       </div>
       <div className="status">
         <span className="dot" aria-hidden />
