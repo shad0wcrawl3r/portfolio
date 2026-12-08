@@ -1,11 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-
-const TAGLINES = [
-  'secure, observable, scalable systems',
-  'detection pipelines that don’t lie',
-  'infrastructure you can sleep through',
-  'tools for engineers who read logs',
-];
+import { profile } from '../data/profile';
 
 function go(id: string) {
   const el = document.getElementById(id);
@@ -16,12 +10,9 @@ export function Hero() {
   return (
     <section className="kit-hero" id="top">
       <div className="hero-text">
-        <p className="hero-meta">Kathmandu, Nepal · remote · 5+ years</p>
-        <h1 className="hero-name">Ashwin Belbase</h1>
-        <p className="hero-sub">
-          Cybersecurity engineer and R&amp;D lead, working across SIEM engineering, DevOps and
-          logging pipelines
-        </p>
+        <p className="hero-meta">{profile.meta}</p>
+        <h1 className="hero-name">{profile.name}</h1>
+        <p className="hero-sub">{profile.summary}</p>
         <div className="hero-actions">
           <a
             href="#projects"
@@ -54,11 +45,11 @@ export function Hero() {
         </div>
         <div className="term-body">
           <div><span className="p">$</span><span className="cmd">whoami</span></div>
-          <div className="out">ashwin.belbase — cybersecurity engineer · SIEM · DevOps · R&amp;D lead</div>
+          <div className="out">{profile.handle} — {profile.whoami}</div>
           <div className="gap" />
           <div><span className="p">$</span><span className="cmd">glow tagline.md</span></div>
           <div className="md-h">I build</div>
-          {TAGLINES.map((t) => (
+          {profile.taglines.map((t) => (
             <div className="md-li" key={t}>{t}</div>
           ))}
           <div className="gap" />

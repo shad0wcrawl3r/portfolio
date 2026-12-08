@@ -1,4 +1,5 @@
 import { SectionHeader } from './SectionHeader';
+import { profile } from '../data/profile';
 
 export function About() {
   return (
@@ -6,12 +7,7 @@ export function About() {
       <SectionHeader number={1} label="About" id="about" />
       <div className="about-grid">
         <div className="about-body">
-          <p>
-            Cybersecurity graduate with 5+ years of experience in SIEM engineering, DevOps, and R&D leadership. Focused on building secure, resilient infrastructure with strong observability.
-          </p>
-          <p>
-            Hands-on with distributed systems, logging pipelines, CI/CD, and infrastructure-as-code—and I build weird stuff for fun.
-          </p>
+          {profile.about.map((para) => <p key={para}>{para}</p>)}
           {/* <p> */}
           {/*   Cybersecurity graduate with 5+ years of experience across SIEM engineering, DevOps, and R&amp;D leadership. Focused on secure infrastructure and platform engineering, building resilient systems with strong observability and security foundations. */}
           {/* </p> */}
@@ -40,10 +36,9 @@ export function About() {
           {/* </p> */}
         </div>
         <div className="about-side">
-          <div className="about-row"><span className="k">Homebase</span><span className="v">Kathmandu, Nepal</span></div>
-          <div className="about-row"><span className="k">Status</span><span className="v">Open to opportunities</span></div>
-          <div className="about-row"><span className="k">Focus</span><span className="v">Infra · R&amp;D</span></div>
-          <div className="about-row"><span className="k">PGP</span><span className="v">TBD — trust me, I’ll overengineer it</span></div>
+          {profile.facts.map(({ k, v }) => (
+            <div className="about-row" key={k}><span className="k">{k}</span><span className="v">{v}</span></div>
+          ))}
           {/* <div className="about-row"><span className="k">pgp</span><span className="v">0xA1B2 · C3D4 · E5F6</span></div> */}
         </div>
       </div>
