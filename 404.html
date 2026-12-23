@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <meta name="theme-color" content="#0b0d10" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>404 — ~/ashwin.belbase</title>
+  </head>
+  <body>
+    <main class="nf">
+      <a class="nf-brand" href="/">
+        <span class="mark" aria-hidden="true">~</span>
+        <span>ashwin.belbase</span>
+      </a>
+
+      <div class="terminal nf-term" aria-label="Terminal: page not found">
+        <div class="term-head">
+          <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>~/ashwin — zsh</span>
+        </div>
+        <div class="term-body">
+          <div><span class="p">$</span><span class="cmd">cd <span id="nf-path">this-page</span></span></div>
+          <div class="out">cd: no such file or directory: <span id="nf-path-out">this-page</span></div>
+          <div class="gap"></div>
+          <div><span class="p">$</span><span class="cmd">echo $?</span></div>
+          <div class="out">404</div>
+          <div class="gap"></div>
+          <div><span class="p">$</span><span class="cur" aria-hidden="true"></span></div>
+        </div>
+      </div>
+
+      <h1 class="nf-title">Nothing lives at this address.</h1>
+      <p class="nf-sub">The page may have moved, or the link has a typo.</p>
+      <div class="hero-actions nf-actions">
+        <a class="btn-primary" href="/">Back to the homepage</a>
+        <a class="btn-text" href="/whisper/">Open Whisper</a>
+      </div>
+    </main>
+    <script type="module" src="/src/notfound.ts"></script>
+  </body>
+</html>
