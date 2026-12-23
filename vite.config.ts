@@ -37,6 +37,8 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         whisper: resolve(__dirname, 'whisper/index.html'),
+        // GitHub Pages serves dist/404.html for any path it can't find.
+        notfound: resolve(__dirname, '404.html'),
       },
     },
   },
