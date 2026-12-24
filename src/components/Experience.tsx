@@ -4,7 +4,7 @@ import { revealProject } from './Projects';
 
 import { roles } from '../data/experience';
 
-// In-page links: scroll to the project card and flash it so it's easy to spot.
+// In-page links: scroll to the project and flash it so it's easy to spot.
 function jumpTo(e: MouseEvent, href: string) {
   if (!href.startsWith('#')) return;
   e.preventDefault();
@@ -15,7 +15,7 @@ function jumpTo(e: MouseEvent, href: string) {
 export function Experience() {
   return (
     <section className="kit-experience">
-      <SectionHeader number={3} label="Experience" hint="2019 — present" id="experience" />
+      <SectionHeader number={4} label="Experience" hint="2019 — present" id="experience" />
       <div className="xp-list">
         {roles.map((r, idx) => (
           <div className="xp-row" key={r.title}>

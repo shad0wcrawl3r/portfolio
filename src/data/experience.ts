@@ -21,10 +21,8 @@ export const roles: Role[] = [
     period: 'Nov 2024 — Present',
     range: '2024 — present',
     bullets: [
-      'Assessed feature feasibility aligned with business and technical goals.',
-      'Prioritized use cases based on security and business impact.',
-      'Built prototypes to test performance and identify early-stage issues.',
-      'Integrated new tools to optimize deployment and system maintainability.',
+      'Lead the R&D team, deciding which security use cases get built.',
+      'Build prototypes to test performance and catch problems before full development.',
     ],
     projects: [
       { name: 'Orchestra' },
@@ -37,9 +35,9 @@ export const roles: Role[] = [
     period: 'Mar 2023 — Nov 2024',
     range: '2023 — 2024',
     bullets: [
-      'Automated CI/CD pipelines to replace manual build, test, and deployment processes.',
-      'Deployed and maintained server and application monitoring solutions.',
-      'Improved internal DevOps tools through ongoing development and research.',
+      'Managed infrastructure with Kubernetes and Terraform, and automated deployment and scaling.',
+      'Replaced manual build, test, and deployment steps with CI/CD pipelines.',
+      'Deployed and maintained server and application monitoring.',
     ],
     projects: [
       { name: 'ArtifactKeeper', href: '#proj-artifact-keeper' },
@@ -54,10 +52,9 @@ export const roles: Role[] = [
     period: 'Sep 2020 — Mar 2023',
     range: '2020 — 2023',
     bullets: [
-      'Gained hands-on exposure to SOC operations, SIEM, GRC, and VAPT.',
-      'Promoted to Associate SIEM Engineer, specializing in threat detection workflows.',
-      'Managed Linux systems and Elastic Stack with Wazuh integration.',
-      'Researched third-party integrations to enhance security workflows.',
+      'Owned detection engineering across a multi-tenant monitoring stack.',
+      'Ran Wazuh on Kubernetes with Helm for multiple tenants, alongside the Elastic Stack.',
+      'Promoted to Associate SIEM Engineer, specializing in threat detection.',
     ],
     projects: [
       { name: 'HealthCheck', href: '#proj-health-alert' },
@@ -73,10 +70,8 @@ export const roles: Role[] = [
     period: 'Apr 2019 — Sep 2020',
     range: '2019 — 2020',
     bullets: [
-      'Managed mail server configuration and maintenance for secure, reliable delivery.',
-      'Assisted in database server setup, configuration, and upkeep.',
-      'Handled web hosting environments, including deployment and troubleshooting.',
-      'Configured and maintained DNS to ensure service and website accessibility.',
+      'Configured and maintained mail servers and DNS.',
+      'Deployed and troubleshot web hosting environments, and helped run database servers.',
     ],
     projects: [
       { name: 'Intuition', href: '#proj-intuition' },

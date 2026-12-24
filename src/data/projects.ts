@@ -26,6 +26,9 @@ export const GH = 'https://github.com/shad0wcrawl3r';
  */
 export const HIGHLIGHTED: string[] = ['relay', 'legix'];
 
+/** Shown as regular cards on the site, in this order. Everything else becomes a compact row. */
+export const CARDS: string[] = ['noctalia-osk', 'isolate', 'ginit', 'sentinel'];
+
 // ─── recent / public ───────────────────────────────────────────────
 
 const relay: Project = {
@@ -204,7 +207,7 @@ const nixosHardware: Project = {
   description: 'Not really a project, just my very first contribution to open source.',
   stack: ['nixos', 'hardware'],
   status: 'live',
-  meta: 'NixOS hardware configuration',
+  meta: 'My first open-source contribution',
   vcs: 'git',
   license: 'CC0-1.0',
   url: 'https://github.com/NixOS/nixos-hardware/commit/27cca741bf6c532ea9ba394be806b04cbcbaefa1',

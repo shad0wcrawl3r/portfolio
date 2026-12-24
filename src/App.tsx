@@ -8,10 +8,10 @@ import { Projects } from './components/Projects';
 import { CaseStudies, Writing } from './components/CaseStudiesWriting';
 import { Contact, Footer } from './components/Contact';
 
-const SECTIONS = ['about', 'skills', 'experience', 'projects', 'writing', 'contact'];
+const SECTIONS = ['about', 'projects', 'skills', 'experience', 'writing', 'contact'];
 
 export default function App() {
-  const [active, setActive] = useState<string>('projects');
+  const [active, setActive] = useState<string>('');
 
   function onNav(id: string) {
     setActive(id);
@@ -24,13 +24,14 @@ export default function App() {
   useEffect(() => {
     function onScroll() {
       const y = window.scrollY + 120;
-      let current = active;
+      let current = ''; // nothing is active while the hero is on screen
       for (const id of SECTIONS) {
         const el = document.getElementById(id);
         if (el && el.offsetTop <= y) current = id;
       }
       if (current !== active) setActive(current);
     }
+    onScroll(); // the browser may restore a scrolled position on reload
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [active]);
@@ -40,9 +41,9 @@ export default function App() {
       <Nav active={active} onNav={onNav} />
       <Hero />
       <About />
+      <Projects />
       <Skills />
       <Experience />
-      <Projects />
       <CaseStudies />
       <Writing />
       <Contact />

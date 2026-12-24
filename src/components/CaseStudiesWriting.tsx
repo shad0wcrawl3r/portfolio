@@ -75,6 +75,10 @@ export function CaseStudies() {
 //   );
 // }
 
+/** Shown first and marked "Pinned"; the rest stay newest first. Matched by URL. */
+const PINNED = 'https://dev.to/shad0wcrawl3r/setting-up-a-homelab-part-1-proxmox-and-letsencrypt-3jn8';
+const orderedPosts = [...posts].sort((a, b) => Number(b.url === PINNED) - Number(a.url === PINNED));
+
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
 const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
@@ -85,7 +89,7 @@ export function Writing() {
       <SectionHeader number={hasCaseStudies ? 6 : 5} label="Writing" hint={`dev.to · ${posts.length} post${posts.length === 1 ? '' : 's'}`} id="writing" />
 
       <ul className="write-list">
-        {posts.map((p) => (
+        {orderedPosts.map((p) => (
           <li key={p.url}>
             <a href={p.url} className="write-row" target="_blank" rel="noopener noreferrer">
               <span className="write-date">{p.publishedAt ? dateFmt.format(new Date(p.publishedAt)) : '—'}</span>
@@ -99,7 +103,7 @@ export function Writing() {
                   {p.comments > 0 && <span>{p.comments} comment{p.comments === 1 ? '' : 's'}</span>}
                 </span>
               </span>
-              <span className="write-tag">{p.tags[0] ? `#${p.tags[0]}` : ''}</span>
+              <span className="write-tag">{p.url === PINNED ? 'Pinned' : p.tags[0] ? `#${p.tags[0]}` : ''}</span>
             </a>
           </li>
         ))}

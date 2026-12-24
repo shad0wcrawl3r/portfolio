@@ -5,7 +5,8 @@ export const profile = {
   handle: 'ashwin.belbase',
   site: 'https://shadowcrawler.dev',
   location: 'Kathmandu, Nepal',
-  meta: 'Kathmandu, Nepal · remote · 5+ years',
+  status: 'Open to opportunities',
+  meta: 'Kathmandu, Nepal · remote',
   summary: 'Cybersecurity engineer and R&D lead, working across SIEM engineering, DevOps and logging pipelines',
   whoami: 'cybersecurity engineer · SIEM · DevOps · R&D lead',
   taglines: [
@@ -20,9 +21,7 @@ export const profile = {
   ],
   facts: [
     { k: 'Homebase', v: 'Kathmandu, Nepal' },
-    { k: 'Status', v: 'Open to opportunities' },
     { k: 'Focus', v: 'Infra · R&D' },
-    { k: 'PGP', v: 'TBD — trust me, I’ll overengineer it' },
   ],
   contacts: [
     { k: 'github', label: 'github.com/shad0wcrawl3r', href: 'https://github.com/shad0wcrawl3r' },

@@ -13,7 +13,7 @@ const ICONS: Record<string, LucideIcon> = {
 export function Skills() {
   return (
     <section className="kit-skills">
-      <SectionHeader number={2} label="Skills" id="skills" />
+      <SectionHeader number={3} label="Skills" id="skills" />
       <div className="skills-grid">
         {skills.map(({ label, items }) => {
           const Icon = ICONS[label] ?? Code2;
