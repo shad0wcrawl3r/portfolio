@@ -49,8 +49,7 @@ function header(): string {
 }
 
 function about(): string {
-  const status = profile.facts.find((f) => f.k === 'Status')?.v;
-  return ['## About', '', ...profile.about.flatMap((p) => [p, '']), status ? `**${status}**` : '']
+  return ['## About', '', ...profile.about.flatMap((p) => [p, '']), `**${profile.status}**`]
     .join('\n')
     .trimEnd();
 }

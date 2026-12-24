@@ -5,9 +5,9 @@ type NavItem = { id: string; label: string };
 
 const items: NavItem[] = [
   { id: 'about', label: 'About' },
+  { id: 'projects', label: 'Projects' },
   { id: 'skills', label: 'Skills' },
   { id: 'experience', label: 'Experience' },
-  { id: 'projects', label: 'Projects' },
   { id: 'writing', label: 'Writing' },
   { id: 'contact', label: 'Contact' },
 ];
@@ -80,7 +80,6 @@ export function Nav({ active, onNav }: Props) {
         </a>
       </div>
       <div className="status">
-        <span className="dot" aria-hidden />
         <span title="Local time in Kathmandu">
           {time} Kathmandu<span className="tz"> · UTC+5:45</span>
         </span>
