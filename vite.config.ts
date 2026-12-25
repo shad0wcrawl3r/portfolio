@@ -36,7 +36,9 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
+        tools: resolve(__dirname, 'tools/index.html'),
         whisper: resolve(__dirname, 'whisper/index.html'),
+        mermaid: resolve(__dirname, 'mermaid/index.html'),
         // GitHub Pages serves dist/404.html for any path it can't find.
         notfound: resolve(__dirname, '404.html'),
       },

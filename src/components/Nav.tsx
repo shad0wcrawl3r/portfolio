@@ -74,8 +74,8 @@ export function Nav({ active, onNav }: Props) {
           </a>
         ))}
         <span className="sep" aria-hidden />
-        <a href="/whisper/" className="tool" title="Record, transcribe and translate in your browser">
-          Whisper
+        <a href="/tools/" className="tool" title="Tools that run in your browser">
+          Tools
           <ArrowUpRight size={13} strokeWidth={1.5} aria-hidden />
         </a>
       </div>
