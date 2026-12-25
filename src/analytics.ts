@@ -39,13 +39,17 @@ function dropFragments<T>(value: T): T {
   return value;
 }
 
-async function start() {
+function addBeacon() {
   const beacon = document.createElement('script');
   beacon.type = 'module'; // fetched with CORS, which the isolated Whisper page needs
   beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
   beacon.dataset.cfBeacon = JSON.stringify({ token: CLOUDFLARE_TOKEN, spa: false });
   document.head.append(beacon);
+}
 
+async function start() {
+  // The decoder handles secrets, so it runs no third-party script. See its policy in vite.config.ts.
+  if (!location.pathname.startsWith('/decode')) addBeacon();
   const { default: client } = await import('posthog-js/dist/module.slim.no-external');
   client.init(POSTHOG_TOKEN, {
     api_host: POSTHOG_HOST,
