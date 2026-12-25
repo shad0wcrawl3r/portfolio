@@ -2,7 +2,7 @@ import mermaid, { MermaidError, type InitializeConfig } from 'mermaid';
 import { toDoc, type Doc } from './edit';
 
 export type Tone = 'dark' | 'light';
-export type Drawing = { svg: string; width: number; height: number; doc: Doc };
+export type Drawing = { type: string; svg: string; width: number; height: number; doc: Doc };
 export type Problem = { message: string; line?: number; column?: number; from?: number; to?: number };
 
 export const PAPER: Record<Tone, string> = { dark: '#15191e', light: '#ffffff' };
@@ -54,7 +54,7 @@ export async function draw(code: string, tone: Tone): Promise<Drawing> {
   const config = theme(tone);
   const r = await mermaid.render('diagram', code, { config });
   const p = await mermaid.prepare(code, { config }); // cached by the render above
-  return { svg: r.svg, width: r.width, height: r.height, doc: toDoc(code, p.diagramType, p.parse) };
+  return { type: p.diagramType, svg: r.svg, width: r.width, height: r.height, doc: toDoc(code, p.diagramType, p.parse) };
 }
 
 /** Whether `code` still parses, and into as many statements as wanted if that is given. */

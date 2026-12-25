@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Check, Copy, Download, Mic, Square, Trash2, Upload, X } from 'lucide-react';
+import { track } from '../analytics';
 import { ToolNav } from '../components/ToolNav';
 import { WhisperClient, type Compute, type Segment } from './client';
 import { LANGS, MODELS, MODEL_ORDER, cachedModels, type ModelId } from './models';
@@ -90,6 +91,7 @@ export function WhisperApp() {
       return;
     }
     recRef.current = rec;
+    track('whisper_recording_started', { live_preview: settings.live });
     setRecording(true);
     setRecSeconds(0);
     if (settings.live) {
@@ -150,6 +152,7 @@ export function WhisperApp() {
       return;
     }
     await store.put(r);
+    track('whisper_file_opened', { seconds: Math.round(r.duration) });
     setRecordings((prev) => [r, ...prev]);
     setSelected(r.id);
   }
@@ -186,13 +189,23 @@ export function WhisperApp() {
           ms: Math.round(performance.now() - run.startedAt),
           gpu: client.onGpu,
         };
+        track('whisper_finished', {
+          kind: job.kind,
+          model: settings.model,
+          gpu: out.gpu,
+          audio_seconds: Math.round(pcm.length / 16000),
+          took_seconds: Math.round(out.ms / 1000),
+        });
         const latest = (await store.list()).find((r) => r.id === rec.id) ?? rec;
         const updated = { ...latest, [job.kind]: out };
         await store.put(updated);
         setRecordings((prev) => prev.map((r) => (r.id === rec.id ? updated : r)));
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
-        if (msg !== 'cancelled') setJobError(msg);
+        if (msg !== 'cancelled') {
+          setJobError(msg);
+          track('whisper_failed', { kind: job.kind, model: settings.model }); // the message could name a file
+        }
       } finally {
         setRunning(null);
       }
@@ -597,6 +610,13 @@ function Detail({
   const base = rec.name.replace(/[^\w\- ]+/g, '').trim() || 'recording';
   const busyHere = !!running || queued.length > 0;
 
+  function save(as: 'txt' | 'srt') {
+    if (!out) return;
+    if (as === 'txt') download(`${base}.${tab}.txt`, toTxt(out.segments));
+    else download(`${base}.${tab}.srt`, toSrt(out.segments), 'application/x-subrip');
+    track('whisper_exported', { as, kind: tab });
+  }
+
   return (
     <div className="wh-detail">
       <div className="wh-detail-head">
@@ -703,6 +723,7 @@ function Detail({
                 type="button"
                 onClick={() => {
                   navigator.clipboard.writeText(toTxt(out.segments));
+                  track('whisper_exported', { as: 'copy', kind: tab });
                   setCopied(true);
                   setTimeout(() => setCopied(false), 1200);
                 }}
@@ -710,8 +731,8 @@ function Detail({
                 {copied ? <Check size={13} strokeWidth={1.5} /> : <Copy size={13} strokeWidth={1.5} />}
                 {copied ? 'copied' : 'copy'}
               </button>
-              <button type="button" onClick={() => download(`${base}.${tab}.txt`, toTxt(out.segments))}>.txt</button>
-              <button type="button" onClick={() => download(`${base}.${tab}.srt`, toSrt(out.segments), 'application/x-subrip')}>.srt</button>
+              <button type="button" onClick={() => save('txt')}>.txt</button>
+              <button type="button" onClick={() => save('srt')}>.srt</button>
             </span>
           </div>
         )}

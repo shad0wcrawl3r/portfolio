@@ -7,6 +7,7 @@ import { Experience } from './components/Experience';
 import { Projects } from './components/Projects';
 import { CaseStudies, Writing } from './components/CaseStudiesWriting';
 import { Contact, Footer } from './components/Contact';
+import { trackOnce } from './analytics';
 
 const SECTIONS = ['about', 'projects', 'skills', 'experience', 'writing', 'contact'];
 
@@ -34,6 +35,13 @@ export default function App() {
     onScroll(); // the browser may restore a scrolled position on reload
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
+  }, [active]);
+
+  // Count a section once it has held the screen for a second, not when scrolled past.
+  useEffect(() => {
+    if (!active) return;
+    const id = setTimeout(() => trackOnce('section_viewed', { section: active }), 1000);
+    return () => clearTimeout(id);
   }, [active]);
 
   return (

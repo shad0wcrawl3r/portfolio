@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { redo, undo, undoDepth } from '@codemirror/commands';
 import type { EditorView } from '@codemirror/view';
 import { Check, Copy, Download, Link } from 'lucide-react';
+import { track, trackOnce } from '../analytics';
 import { ToolNav } from '../components/ToolNav';
 import { download } from '../whisper/format';
 import { Canvas } from './Canvas';
@@ -50,6 +51,7 @@ export function MermaidApp() {
   const [editing, setEditing] = useState(false);
   const byHand = useRef(false); // the last change came from the diagram, so draw it at once
   const latest = useRef(code);
+  const opened = useRef(code); // what the page started with, not something the visitor made
   latest.current = code;
   const editor = useRef<EditorView | null>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -74,6 +76,8 @@ export function MermaidApp() {
         loadingShared.current = true;
         replaceAll(editor.current, shared);
         loadingShared.current = false;
+        opened.current = shared;
+        track('mermaid_shared_link_opened');
         setFailed('');
       } catch {
         if (current) setFailed('That share link is damaged, so your last draft is open instead.');
@@ -96,6 +100,7 @@ export function MermaidApp() {
         const [d, txt] = await Promise.all([draw(code, tone), mode === 'text' ? drawText(code) : null]);
         if (!current) return;
         setDrawing(d);
+        if (code !== opened.current) trackOnce('mermaid_diagram_drawn', { type: d.type });
         setText(txt);
         setProblem(null);
       } catch (e) {
@@ -120,6 +125,7 @@ export function MermaidApp() {
     try {
       await action();
       setDone(name);
+      track('mermaid_exported', { as: name, type: drawing?.type });
     } catch (e) {
       setFailed(e instanceof Error ? e.message : String(e));
     }
@@ -156,6 +162,7 @@ export function MermaidApp() {
     if (!ok) return setFailed('Mermaid can’t express that change here, so nothing was changed.');
     byHand.current = true;
     patch(editor.current, next);
+    trackOnce('mermaid_edited_on_diagram', { type: drawing?.type });
     // A new part gets its text box once it has been drawn.
     if (after.select !== undefined) pending.current = { id: after.select, edit: !!after.edit };
   }
@@ -234,7 +241,10 @@ export function MermaidApp() {
               value=""
               onChange={(e) => {
                 const ex = EXAMPLES.find((x) => x.name === e.target.value);
-                if (ex && editor.current) replaceAll(editor.current, ex.code);
+                if (!ex || !editor.current) return;
+                opened.current = ex.code;
+                replaceAll(editor.current, ex.code);
+                track('mermaid_example_loaded', { example: ex.name });
               }}
             >
               <option value="" disabled>Examples</option>
