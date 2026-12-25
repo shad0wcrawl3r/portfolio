@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
-import { EditorState, StateEffect, StateField } from '@codemirror/state';
+import { EditorState, StateEffect, StateField, type Extension } from '@codemirror/state';
 import {
   Decoration, EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers,
   type DecorationSet,
@@ -71,9 +71,11 @@ type Props = {
   problem: Problem | null;
   onChange: (code: string) => void;
   viewRef: MutableRefObject<EditorView | null>;
+  language?: Extension;
+  label?: string;
 };
 
-export function Editor({ initial, problem, onChange, viewRef }: Props) {
+export function Editor({ initial, problem, onChange, viewRef, language = mermaidLanguage, label = 'Mermaid source' }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const change = useRef(onChange);
   change.current = onChange;
@@ -88,10 +90,10 @@ export function Editor({ initial, problem, onChange, viewRef }: Props) {
           lineNumbers(), highlightActiveLine(), highlightActiveLineGutter(), drawSelection(), history(),
           bracketMatching(), indentUnit.of('  '), EditorView.lineWrapping,
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
-          mermaidLanguage, syntaxHighlighting(highlight), problemField,
+          language, syntaxHighlighting(highlight), problemField,
           EditorView.theme({}, { dark: true }),
           EditorView.contentAttributes.of({
-            'aria-label': 'Mermaid source. Press Escape, then Tab, to leave the editor.',
+            'aria-label': `${label}. Press Escape, then Tab, to leave the editor.`,
           }),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) change.current(u.state.doc.toString());
@@ -105,7 +107,7 @@ export function Editor({ initial, problem, onChange, viewRef }: Props) {
       view.destroy();
       viewRef.current = null;
     };
-  }, [viewRef]);
+  }, [viewRef, language, label]);
 
   useEffect(() => {
     viewRef.current?.dispatch({ effects: setProblem.of(problem) });
