@@ -1,0 +1,130 @@
+/* /mermaid — an editor and a canvas, built on the tokens and panels in index.css. */
+
+:root {
+  --mm-key: #8fb4d4; /* syntax colours: toned, and only inside the editor */
+  --mm-str: #d4b98a;
+}
+
+.mm-page { max-width: 1680px; padding-bottom: 24px; min-height: 100svh; display: flex; flex-direction: column; }
+.mm-page .kit-nav { flex: none; }
+
+.mm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 24px; flex-wrap: wrap; padding: 24px 0 16px; }
+.mm-head h1 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 500; }
+.mm-head p { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0; font-size: 13px; color: var(--fg-2); }
+.mm-head a { color: var(--fg-1); text-underline-offset: 4px; text-decoration-color: var(--line-strong); }
+.mm-head a:hover { color: var(--fg-0); }
+
+.mm-split { flex: 1; min-height: 480px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; }
+.mm-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.mm-pane .term-head { flex: none; height: 48px; }
+.mm-pane .seg { margin-left: -8px; }
+.mm-pane .mm-tone, .mm-examples { margin-left: auto; margin-right: -8px; }
+.mm-examples { font-size: 12px; color: var(--fg-1); cursor: pointer; }
+
+/* The mono font joins --> into one glyph; source has to show what was typed. */
+.mm-editor .cm-scroller, .mm-err { font-variant-ligatures: none; }
+
+/* ─── editor ─────────────────────────────────────── */
+/* The editor fills its pane without its text ever stretching the page. */
+.mm-editor { flex: 1; min-height: 0; position: relative; }
+.mm-editor .cm-editor { position: absolute; inset: 0; background: transparent; color: var(--fg-0); }
+.mm-editor .cm-editor.cm-focused { outline: none; }
+.mm-pane:has(.cm-focused) { border-color: var(--line-strong); }
+.mm-editor .cm-scroller { font-family: var(--font-mono); font-size: 13px; line-height: 22px; }
+.mm-editor .cm-content { padding: 16px 0; caret-color: var(--accent); }
+.mm-editor .cm-line { padding: 0 16px 0 8px; }
+.mm-editor .cm-gutters { background: var(--bg-1); color: var(--fg-2); border: 0; }
+.mm-editor .cm-lineNumbers .cm-gutterElement { padding: 0 8px 0 16px; opacity: 0.7; }
+.mm-editor .cm-activeLine, .mm-editor .cm-activeLineGutter { background: rgba(232, 235, 239, 0.035); }
+.mm-editor .cm-activeLineGutter { color: var(--fg-0); }
+.mm-editor .cm-cursor { border-left: 2px solid var(--accent); }
+.mm-editor .cm-editor .cm-scroller > .cm-selectionLayer .cm-selectionBackground { background: rgba(92, 201, 141, 0.22); }
+.mm-editor .cm-content ::selection { color: inherit; }
+.mm-editor .cm-focused .cm-matchingBracket { background: var(--bg-2); outline: 1px solid var(--line-strong); }
+.mm-editor .mm-bad-line { background: rgba(212, 166, 80, 0.08); }
+.mm-editor .mm-bad { text-decoration: underline wavy var(--warn); text-underline-offset: 4px; }
+
+/* ─── preview ────────────────────────────────────── */
+.mm-canvas { flex: 1; min-height: 0; position: relative; background: var(--bg-1); }
+.mm-canvas.light { background: #ffffff; }
+.mm-viewport { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
+.mm-viewport:active { cursor: grabbing; }
+.mm-viewport:focus-visible, .mm-text:focus-visible { outline-offset: -2px; }
+.mm-stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; transition: opacity var(--d-fast) var(--ease); }
+.mm-stage > svg { display: block; width: 100%; height: 100%; max-width: none !important; }
+.stale { opacity: 0.45; }
+
+/* ─── editing on the diagram ─────────────────────── */
+.mm-bar {
+  flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 4px;
+  min-height: 44px; padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.mm-pick { height: 28px; margin: 0 4px; font-size: 12px; color: var(--fg-1); cursor: pointer; }
+.mm-hint { padding: 0 8px; font-size: 12px; color: var(--fg-2); }
+.pane-actions .mm-undo { margin-left: auto; }
+
+.mm-overlay { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --pick: var(--accent); }
+.mm-canvas.light .mm-overlay { --pick: #1f8a55; }
+.mm-overlay > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mm-sel-path { fill: none; stroke: var(--pick); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.mm-overlay line { stroke: var(--pick); stroke-width: 1.5px; stroke-dasharray: 5 4; }
+.mm-outline { position: absolute; border: 1.5px solid var(--pick); border-radius: 6px; }
+/* A small dot with a finger-sized target around it. */
+.mm-dot {
+  position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px;
+  pointer-events: auto; cursor: crosshair; touch-action: none;
+}
+.mm-dot::after {
+  content: ''; position: absolute; inset: 7px; border-radius: 50%;
+  background: var(--bg-1); border: 1.5px solid var(--pick);
+  transition: background-color var(--d-fast) var(--ease);
+}
+.mm-dot:hover::after { background: var(--pick); }
+.mm-input {
+  position: absolute; transform: translate(-50%, -50%); max-width: 90%; height: 32px; padding: 0 8px;
+  pointer-events: auto; text-align: center;
+  font-family: var(--font-sans); font-size: 14px; color: var(--fg-0);
+  background: var(--bg-2); border: 1.5px solid var(--pick); border-radius: 6px;
+}
+.mm-input:focus-visible { outline: none; }
+
+.mm-zoom {
+  position: absolute; right: 12px; bottom: 12px;
+  display: flex; align-items: center; gap: 2px; padding: 2px;
+  font-size: 12px; color: var(--fg-1);
+  background: var(--bg-1); border: 1px solid var(--line-strong); border-radius: 8px;
+}
+.mm-zoom span { min-width: 44px; text-align: center; }
+.mm-zoom button {
+  display: grid; place-items: center; width: 28px; height: 28px;
+  color: var(--fg-1); background: transparent; border: 0; border-radius: 6px; cursor: pointer;
+  transition: color var(--d-fast) var(--ease), background-color var(--d-fast) var(--ease);
+}
+.mm-zoom button:hover { color: var(--fg-0); background: var(--bg-2); }
+
+.mm-text { flex: 1; min-height: 0; overflow: auto; padding: 24px; }
+/* System mono first: the web font has no box-drawing characters. */
+.mm-text pre { margin: 0; width: max-content; font: 13px/1.25 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace; color: var(--fg-0); }
+.mm-text p { margin: 0; font-size: 13px; color: var(--fg-2); }
+
+.mm-foot {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 4px 16px;
+  min-height: 44px; padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12px; line-height: 20px; color: var(--fg-2);
+}
+.mm-foot .pane-actions { flex: none; margin: 0 -8px 0 auto; }
+.mm-err { color: var(--warn); overflow-wrap: anywhere; max-height: 80px; overflow-y: auto; }
+.mm-err b { font-weight: 500; }
+
+@media (min-width: 901px) {
+  .mm-page { height: 100svh; min-height: 660px; }
+}
+@media (max-width: 900px) {
+  .mm-split { grid-template-columns: minmax(0, 1fr); grid-template-rows: 44svh 64svh; min-height: 0; flex: none; }
+  .mm-split .mm-pane { min-height: 280px; }
+  .mm-foot { flex-wrap: wrap; }
+  .mm-input { font-size: 16px; }
+  .mm-editor .cm-scroller { font-size: 16px; line-height: 24px; } /* 16px keeps iOS from zooming in */
+}

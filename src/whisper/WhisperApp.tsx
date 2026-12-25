@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowLeft, Check, Copy, Download, Mic, Square, Trash2, Upload, X } from 'lucide-react';
+import { Check, Copy, Download, Mic, Square, Trash2, Upload, X } from 'lucide-react';
+import { ToolNav } from '../components/ToolNav';
 import { WhisperClient, type Compute, type Segment } from './client';
 import { LANGS, MODELS, MODEL_ORDER, cachedModels, type ModelId } from './models';
 import { Recorder, decodeTo16k } from './audio';
@@ -224,22 +225,11 @@ export function WhisperApp() {
 
   return (
     <div className="page">
-      <nav className="kit-nav">
-        <a className="brand" href="/">
-          <span className="mark" aria-hidden>~</span>
-          <span className="name">ashwin.belbase</span>
-        </a>
-        <div className="status">
-          <a className="wh-back" href="/">
-            <ArrowLeft size={14} strokeWidth={1.5} />
-            portfolio
-          </a>
-        </div>
-      </nav>
+      <ToolNav backTo="/tools/" backLabel="tools" />
 
-      <header className="wh-head">
+      <header className="tool-head">
         <p className="hero-meta">~/whisper</p>
-        <h1 className="wh-title">Record, transcribe and translate, in your browser</h1>
+        <h1 className="tool-title">Record, transcribe and translate, in your browser</h1>
         <p className="hero-sub">
           whisper.cpp compiled to WebAssembly, on your GPU when the browser allows it. Recordings and models stay on
           this machine.
@@ -463,7 +453,7 @@ function Settings({
               type="button"
               role="radio"
               aria-checked={settings.model === id}
-              className={`proj-filter${settings.model === id ? ' active' : ''}`}
+              className={`wh-btn${settings.model === id ? ' active' : ''}`}
               disabled={locked}
               onClick={() =>
                 update(
@@ -482,7 +472,7 @@ function Settings({
       <div className="wh-row">
         <span className="wh-k">language</span>
         {m.multilingual ? (
-          <select className="wh-select" value={settings.lang} disabled={locked} onChange={(e) => update({ lang: e.target.value })}>
+          <select className="select" value={settings.lang} disabled={locked} onChange={(e) => update({ lang: e.target.value })}>
             {LANGS.map(([v, n]) => (
               <option key={v} value={v}>{n}</option>
             ))}
@@ -491,7 +481,7 @@ function Settings({
           <span className="wh-v">English only</span>
         )}
         <span className="wh-k wh-k2">compute</span>
-        <div className="wh-seg" role="radiogroup" aria-label="Compute">
+        <div className="seg" role="radiogroup" aria-label="Compute">
           {(['auto', 'gpu', 'cpu'] as Compute[]).map((c) => {
             const noGpu = c === 'gpu' && gpuOk === false;
             const title =
@@ -624,13 +614,13 @@ function Detail({
       {url && <audio className="wh-audio" controls src={url} preload="metadata" />}
 
       <div className="wh-actions-row">
-        <button type="button" className="proj-filter" disabled={busyHere || recording} onClick={() => onRun('transcript')}>
+        <button type="button" className="wh-btn" disabled={busyHere || recording} onClick={() => onRun('transcript')}>
           {rec.transcript ? 'Re-transcribe' : 'Transcribe'}
           <span className="n">{modelLabel}</span>
         </button>
         <button
           type="button"
-          className="proj-filter"
+          className="wh-btn"
           disabled={busyHere || recording || !canTranslate}
           title={canTranslate ? undefined : 'Pick large-v3 to translate'}
           onClick={() => onRun('translation')}
@@ -669,7 +659,7 @@ function Detail({
                 {/* whisper reports progress per 30 s window, so short clips sit at 0 until done */}
                 {live.progress > 0 ? `${Math.round(live.progress * 100)}% · ` : 'working · '}
                 {clock((performance.now() - live.startedAt) / 1000)}
-                <button type="button" className="wh-cancel" onClick={onCancel}>cancel</button>
+                <button type="button" className="pane-btn" onClick={onCancel}>cancel</button>
               </>
             ) : out ? (
               `${MODELS[out.model]?.label ?? out.model} · ${out.lang} · ${out.gpu ? 'GPU' : 'CPU'} · ${(out.ms / 1000).toFixed(1)} s`
@@ -708,7 +698,7 @@ function Detail({
         {out && !live && (
           <div className="wh-foot">
             <span>{out.segments.length} segments</span>
-            <span className="wh-actions">
+            <span className="pane-actions">
               <button
                 type="button"
                 onClick={() => {
