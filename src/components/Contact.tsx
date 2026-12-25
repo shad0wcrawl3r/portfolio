@@ -36,7 +36,7 @@ export function Footer() {
       <span className="sep">/</span>
       <span>Disclosure: Designed by Claude Design</span>
       <span className="sep">/</span>
-      <span>anonymous visit stats, no cookies</span>
+      <span>This site uses Cloudflare RUM and PostHog for anonymous visit stats, without cookies</span>
       <span className="sep">/</span>
       <span title={`Built ${__BUILD_TIME__}`}>
         build{' '}
