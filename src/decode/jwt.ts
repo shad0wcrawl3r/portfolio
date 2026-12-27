@@ -74,7 +74,7 @@ function params(alg: string): Params {
   throw new Error(alg ? `${alg} isn’t supported here.` : 'The header has no “alg”.');
 }
 
-async function importKey(alg: string, key: string, secretIsBase64: boolean, use: 'sign' | 'verify') {
+async function importKey(alg: string, key: string, secretIsBase64: boolean, use: 'sign' | 'verify', extractable = false) {
   const p = params(alg);
   const text = key.trim();
   if (isHmac(alg)) {
@@ -94,7 +94,7 @@ async function importKey(alg: string, key: string, secretIsBase64: boolean, use:
     delete jwk.key_ops;
     delete jwk.use;
     delete jwk.alg;
-    return attempt(alg, () => crypto.subtle.importKey('jwk', jwk, p.import, false, [use]));
+    return attempt(alg, () => crypto.subtle.importKey('jwk', jwk, p.import, extractable, [use]));
   }
   const pem = /-----BEGIN ([A-Z0-9 ]+)-----([^-]*)-----END \1-----/.exec(text);
   if (!pem) throw new Error(`${alg} needs a ${use === 'sign' ? 'private' : 'public'} key, as PEM or JWK.`);
@@ -108,7 +108,7 @@ async function importKey(alg: string, key: string, secretIsBase64: boolean, use:
   if (convert[pem[1]]) throw new Error(convert[pem[1]]);
   const wanted = use === 'sign' ? 'PRIVATE KEY' : 'PUBLIC KEY';
   if (pem[1] !== wanted) throw new Error(use === 'sign' ? 'Signing needs the private key.' : 'Checking a signature needs the public key, not the private one.');
-  return attempt(alg, () => crypto.subtle.importKey(use === 'sign' ? 'pkcs8' : 'spki', fromBase64(pem[2]) as BufferSource, p.import, false, [use]));
+  return attempt(alg, () => crypto.subtle.importKey(use === 'sign' ? 'pkcs8' : 'spki', fromBase64(pem[2]) as BufferSource, p.import, extractable, [use]));
 }
 
 async function attempt(alg: string, load: () => Promise<CryptoKey>) {
@@ -117,6 +117,13 @@ async function attempt(alg: string, load: () => Promise<CryptoKey>) {
   } catch {
     throw new Error(`That key doesn’t work with ${alg}. Check that it’s complete and the right type.`);
   }
+}
+
+/** The public half of a private key, as a JWK. */
+export async function publicFrom(alg: string, key: string): Promise<string> {
+  const jwk = await crypto.subtle.exportKey('jwk', await importKey(alg, key, false, 'sign', true));
+  for (const secret of ['d', 'p', 'q', 'dp', 'dq', 'qi'] as const) delete jwk[secret];
+  return JSON.stringify(jwk);
 }
 
 export async function verify(t: Token, key: string, secretIsBase64: boolean): Promise<boolean> {
@@ -176,3 +183,6 @@ export function setClaims(payload: string, claims: Record<string, number>): stri
     return null;
   }
 }
+
+/** Header and payload joined, with the signature still missing. */
+export const unsigned = (header: string, payload: string) => `${toBase64(layout(header, false), true)}.${toBase64(layout(payload, false), true)}.`;

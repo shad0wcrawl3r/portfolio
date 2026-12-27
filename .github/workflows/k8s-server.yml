@@ -1,0 +1,27 @@
+name: Compare with a real Kubernetes server
+on:
+  schedule:
+    - cron: "43 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - uses: actions/cache@v4
+        with:
+          path: tests/k8s-server/.cache
+          key: k8s-server-${{ hashFiles('tests/k8s-server/run.sh') }}
+      - name: Compare
+        run: bun run test:k8s
+        env:
+          SEED: ${{ github.run_number }} # different mistakes every week

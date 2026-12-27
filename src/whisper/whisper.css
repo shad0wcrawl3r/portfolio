@@ -3,7 +3,11 @@
 :root { --rec: #cf5f58; } /* recording: a toned red, used only for the live state */
 
 /* ─── settings ───────────────────────────────────── */
-.wh-settings { border-top: 1px solid var(--line); padding: 16px 0 8px; display: flex; flex-direction: column; gap: 12px; }
+.wh-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 24px; padding: 24px 0 16px; }
+.wh-head h1 { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 500; }
+.wh-head p { margin: 0; font-size: 13px; line-height: 20px; color: var(--fg-2); }
+
+.wh-settings { padding: 24px 0 0; display: flex; flex-direction: column; gap: 12px; }
 .wh-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; }
 .wh-k { color: var(--fg-2); width: 72px; flex: none; }
 .wh-k2 { width: auto; margin-left: 16px; }
@@ -31,7 +35,6 @@
 .wh-progress i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform 200ms linear; }
 
 /* ─── terminal panels ────────────────────────────── */
-.wh-term { margin-top: 16px; }
 .wh-state { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; color: var(--fg-1); }
 .wh-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--fg-2); }
 .wh-dot.listening { background: var(--rec); }
@@ -63,7 +66,7 @@
 .wh-file { cursor: pointer; font-size: 13px; }
 .wh-file input { display: none; }
 .wh-opts { margin-left: auto; display: inline-flex; gap: 16px; flex-wrap: wrap; }
-.wh-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg-1); cursor: pointer; }
+.wh-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; font-size: 12px; color: var(--fg-1); cursor: pointer; }
 .wh-toggle input { accent-color: var(--accent); margin: 0; }
 .wh-toggle.off { color: var(--fg-2); cursor: default; }
 

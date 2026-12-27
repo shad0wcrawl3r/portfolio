@@ -1,19 +1,24 @@
 import { useEffect, useState } from 'react';
+import { PrivacyNote, ToolTitle } from '../components/PasteTools';
 import { ToolNav } from '../components/ToolNav';
 import { Base64Mode } from './Base64Mode';
 import { JwtMode } from './JwtMode';
-import { SecretMode } from './SecretMode';
 import { Seg, type Mode } from './ui';
 
-const MODES = [['secret', 'K8s Secret'], ['base64', 'Base64'], ['jwt', 'JWT']] as const;
-const fromHash = (): Mode => MODES.find(([m]) => m === location.hash.slice(1))?.[0] ?? 'secret';
+const MODES = [['jwt', 'JWT'], ['base64', 'Base64']] as const;
+const fromHash = (): Mode => MODES.find(([m]) => m === location.hash.slice(1))?.[0] ?? 'jwt';
 
 export function DecodeApp() {
   const [mode, setMode] = useState<Mode>(fromHash);
-  const [sent, setSent] = useState({ token: '', n: 0 }); // a token opened from a Secret
 
   useEffect(() => {
-    const onHash = () => setMode(fromHash());
+    const onHash = () => {
+      if (!location.pathname.startsWith('/decode')) return; // the other tool is showing
+      // Secrets used to be a tab here.
+      if (location.hash === '#secret') location.replace('/k8s/');
+      else setMode(fromHash());
+    };
+    onHash();
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -21,27 +26,19 @@ export function DecodeApp() {
   function open(next: Mode) {
     setMode(next);
     history.replaceState(null, '', `#${next}`);
+    // The tabs sit inside the pane that just got hidden, so keep the keyboard on the new pane's.
+    setTimeout(() => document.querySelector<HTMLElement>(`main:not([hidden]) .dc-tabs .active`)?.focus());
   }
 
-  // Every mode stays mounted, so switching never loses what was typed.
+  const tabs = <div className="dc-tabs"><Seg label="What to decode" options={MODES} value={mode} onChange={open} /></div>;
+  // Both stay mounted, so switching never loses what was typed.
   return (
     <div className="page mm-page">
       <ToolNav backTo="/tools/" backLabel="tools" />
-      <header className="mm-head dc-head">
-        <h1>Decoder</h1>
-        <Seg label="What to decode" options={MODES} value={mode} onChange={open} />
-        <p>Nothing you paste is saved or sent anywhere.</p>
-      </header>
-      <main className="mm-split" hidden={mode !== 'secret'}>
-        <SecretMode
-          onToken={(token) => {
-            setSent({ token, n: sent.n + 1 });
-            open('jwt');
-          }}
-        />
-      </main>
-      <main className="mm-split dc-even" hidden={mode !== 'base64'}><Base64Mode /></main>
-      <main className="mm-split dc-even" hidden={mode !== 'jwt'}><JwtMode sent={sent} /></main>
+      <header className="mm-head"><ToolTitle here="/decode/" /></header>
+      <main className="mm-split dc-even" hidden={mode !== 'jwt'}><JwtMode tabs={tabs} /></main>
+      <main className="mm-split dc-even" hidden={mode !== 'base64'}><Base64Mode tabs={tabs} /></main>
+      <PrivacyNote />
     </div>
   );
 }

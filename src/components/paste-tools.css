@@ -1,0 +1,4 @@
+/* Styles for /k8s and /decode, in one file because the later ones override the earlier. */
+@import '../mermaid/mermaid.css'; /* the editor and split-pane layout */
+@import '../decode/decode.css'; /* value fields and the scrolling pane */
+@import '../k8s/k8s.css';

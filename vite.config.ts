@@ -31,10 +31,10 @@ function crossOriginIsolateWhisper(): Plugin {
   };
 }
 
-// People paste secrets into /decode, so the browser itself stops that page from loading
+// People paste secrets into /decode and /k8s, so the browser itself stops those pages from loading
 // outside scripts or sending data anywhere but the visit counter. Only in the build:
 // the dev server needs inline scripts.
-function lockDownDecoder(): Plugin {
+function lockDownPages(): Plugin {
   const policy = [
     "default-src 'none'",
     "script-src 'self'",
@@ -46,10 +46,10 @@ function lockDownDecoder(): Plugin {
     "form-action 'none'",
   ].join('; ');
   return {
-    name: 'csp-decode',
+    name: 'csp-private-pages',
     apply: 'build',
     transformIndexHtml(_html, ctx) {
-      if (!ctx.path.startsWith('/decode/')) return;
+      if (!/^\/(decode|k8s)\//.test(ctx.path)) return;
       return [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: policy }, injectTo: 'head-prepend' }];
     },
   };
@@ -64,6 +64,7 @@ export default defineConfig({
         whisper: resolve(__dirname, 'whisper/index.html'),
         mermaid: resolve(__dirname, 'mermaid/index.html'),
         decode: resolve(__dirname, 'decode/index.html'),
+        k8s: resolve(__dirname, 'k8s/index.html'),
         // GitHub Pages serves dist/404.html for any path it can't find.
         notfound: resolve(__dirname, '404.html'),
       },
@@ -78,7 +79,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     crossOriginIsolateWhisper(),
-    lockDownDecoder(),
+    lockDownPages(),
     devtoPosts({
       username: 'shad0wcrawl3r',
       // Shipped only if dev.to can't be reached at build time.

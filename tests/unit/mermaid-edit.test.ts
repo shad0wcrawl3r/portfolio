@@ -1,0 +1,81 @@
+import { expect, test } from 'bun:test';
+import mermaid from 'mermaid';
+import * as E from '../../src/mermaid/edit';
+import { EXAMPLES } from '../../src/mermaid/examples';
+
+const read = async (code: string) => {
+  const p = await mermaid.prepare(code);
+  return E.toDoc(code, p.diagramType, p.parse);
+};
+/** Makes one visual edit, reads the result back with Mermaid, and checks it. */
+function edit(name: string, code: string, change: (d: E.Doc) => string | { code: string } | null, want: RegExp | ((d: E.Doc, code: string) => boolean)) {
+  test(name, async () => {
+    const r = change(await read(code));
+    const next = typeof r === 'string' ? r : r?.code;
+    expect(next).toBeTruthy();
+    const doc = await read(next!); // throws if the edit broke the diagram
+    if (want instanceof RegExp) expect(next!).toMatch(want);
+    else expect(want(doc, next!)).toBe(true);
+  });
+}
+const has = (id: string) => (d: E.Doc) => !!E.describe(d, id);
+const no = (id: string) => (d: E.Doc) => !E.describe(d, id);
+const F='flowchart LR\n  A[Hello] -->|yes| B{ok}\n  B --> C & D\n  A:::k --> A\n  subgraph S1[Group]\n    E((x)) -- text --> F\n  end\n  linkStyle 1,3 stroke:red\n  style D fill:red\n  class A,D k\n';
+edit('rename',F,d=>E.setText(d,'n:A','Say "hi" (now)'),d=>E.describe(d,'n:A')!.text==='Say "hi" (now)');
+edit('rename bare',F,d=>E.setText(d,'n:C','See'),d=>E.describe(d,'n:C')!.text==='See');
+edit('rename bare w/ class','flowchart LR\n A:::k-->B',d=>E.setText(d,'n:A','See'),/A\[See\]:::k/);
+edit('rename end',F,d=>E.setText(d,'n:C','the end'),d=>E.describe(d,'n:C')!.text==='the end');
+edit('shape',F,d=>E.setShape(d,'n:B','cylinder'),/B\[\(ok\)\]/);
+edit('data shape','flowchart LR\n A@{shape: cyl, label: "Hi"} --> B',d=>E.setShape(d,'n:A','hexagon'),/shape: hex, label: "Hi"/);
+edit('data text','flowchart LR\n A@{ shape: cyl } --> B',d=>E.setText(d,'n:A','Yo, you'),d=>E.describe(d,'n:A')!.text==='Yo, you');
+edit('odd shape text','flowchart LR\n A[/x/] --> B',d=>E.setText(d,'n:A','new'),/A\[\/new\/\]/);
+edit('markdown','flowchart LR\n A["`**x**`"] --> B',d=>E.setText(d,'n:A','new'),d=>E.describe(d,'n:A')!.text==='new');
+edit('edge label',F,d=>E.setText(d,'e:A>B','no (x)'),/-->\|"no \(x\)"\| B/);
+edit('edge label clear',F,d=>E.setText(d,'e:A>B',''),/A\[Hello\] --> B/);
+edit('edge label inline',F,d=>E.setText(d,'e:E>F','new'),/E\(\(x\)\) -->\|new\| F/);
+edit('edge shared',F,d=>E.setLine(d,'e:B>C','dotted'),/B -\.-> C\n  B --> D/);
+edit('edge thick',F,d=>E.setLine(d,'e:A>B','thick'),/==>\|yes\|/);
+edit('edge id','flowchart LR\n A e1@--> B',d=>E.setLine(d,'e:A>B','open'),/A e1@--- B/);
+edit('del edge',F,d=>E.remove(d,'e:B>C'),(d,c)=>has('n:C')(d)&&no('e:B>C')(d)&&/linkStyle 2 /.test(c));
+edit('del node D',F,d=>E.remove(d,'n:D'),(d,c)=>no('n:D')(d)&&has('n:C')(d)&&!/style D/.test(c)&&/class A k/.test(c));
+edit('del node B',F,d=>E.remove(d,'n:B'),d=>no('n:B')(d)&&has('n:C')(d)&&has('n:D')(d)&&E.describe(d,'n:A')!.text==='Hello');
+edit('del both ways','flowchart LR\n A-->X\n X-->A',d=>E.remove(d,'n:X'),d=>has('n:A')(d)&&no('n:X')(d));
+edit('del in group',F,d=>E.remove(d,'n:E'),d=>has('n:F')(d));
+edit('del chain mid','flowchart LR; A[a]-->B[b]-->C[c]-->D[d]; D-->A',d=>E.remove(d,'e:B>C'),d=>E.describe(d,'n:C')!.text==='c'&&has('e:D>A')(d));
+edit('group title',F,d=>E.setText(d,'s:S1','My (group)'),d=>E.describe(d,'s:S1')!.text==='My (group)');
+edit('add',F,d=>E.addNode(d),has('n:n1'));
+edit('add next',F,d=>E.addNode(d,'n:A'),has('e:A>n1'));
+edit('connect',F,d=>E.connect(d,'n:C','n:D'),has('e:C>D'));
+edit('dir',F,d=>E.setDirection(d,'TB'),/^flowchart TB\n/);
+const ex=(n:string)=>EXAMPLES.find(x=>x.name===n)!.code;
+edit('state rename',ex('State'),d=>E.setText(d,'n:Closed','Done'),(d,c)=>!/Closed/.test(c));
+edit('state long name',ex('State'),d=>E.setText(d,'n:New','Just in'),d=>E.describe(d,'n:New')!.text==='Just in');
+edit('state edge',ex('State'),d=>E.setText(d,'e:New>Investigating','picked up'),/: picked up/);
+edit('state edge add',ex('State'),d=>E.setText(d,'e:Resolved>Closed','ok'),/Resolved --> Closed : ok/);
+edit('state edge clear',ex('State'),d=>E.setText(d,'e:New>Investigating',''),/New --> Investigating\n/);
+edit('state del',ex('State'),d=>E.remove(d,'n:Contained'),d=>has('n:Resolved')(d)&&no('n:Contained')(d));
+edit('state add',ex('State'),d=>E.addNode(d,'n:New'),has('e:New>State1'));
+edit('seq msg',ex('Sequence'),d=>E.setText(d,'m:B>I','Log in'),/B->>I: Log in/);
+edit('seq part',ex('Sequence'),d=>E.setText(d,'p:B','Client'),/B as Client/);
+edit('seq del',ex('Sequence'),d=>E.remove(d,'p:I'),(d,c)=>no('p:I')(d)&&has('p:A')(d));
+edit('seq del msg',ex('Sequence'),d=>E.remove(d,'m:B>I'),(d, c) => (c.match(/B->>I/g) ?? []).length < (ex('Sequence').match(/B->>I/g) ?? []).length);
+edit('seq add',ex('Sequence'),d=>E.addNode(d,'p:A'),has('p:P1'));
+edit('seq connect',ex('Sequence'),d=>E.connect(d,'p:A','p:B'),/A->>B: Message/);
+edit('class member',ex('Class'),d=>E.setText(d,'m:Alert#1','+UUID id'),/\+UUID id/);
+edit('class member del',ex('Class'),d=>E.remove(d,'m:Alert#1'),(d,c)=>!/String id/.test(c)&&/int level/.test(c));
+edit('class rename',ex('Class'),d=>E.setText(d,'n:Rule','Policy'),(d,c)=>!/Rule/.test(c));
+edit('class label',ex('Class'),d=>E.setText(d,'n:Rule','Big rule'),d=>E.describe(d,'n:Rule')!.text==='Big rule');
+edit('class rel',ex('Class'),d=>E.setText(d,'e:Rule>Alert','makes'),/: makes/);
+edit('class del',ex('Class'),d=>E.remove(d,'n:Rule'),d=>no('n:Rule')(d)&&has('n:Alert')(d));
+edit('class add',ex('Class'),d=>E.addNode(d,'n:Rule'),has('e:Rule>Class1'));
+edit('er rename',ex('Entity relationship'),d=>E.setText(d,'n:USER','PERSON'),(d,c)=>!/USER/.test(c.replace(/user/g,'')));
+edit('er label',ex('Entity relationship'),d=>E.setText(d,'e:USER>SESSION','starts'),/: starts/);
+edit('er del',ex('Entity relationship'),d=>E.remove(d,'e:SESSION>EVENT'),has('n:EVENT'));
+edit('er del ent',ex('Entity relationship'),d=>E.remove(d,'n:SESSION'),d=>no('n:SESSION')(d)&&has('n:EVENT')(d));
+edit('er add',ex('Entity relationship'),d=>E.addNode(d,'n:USER'),has('e:USER>ENTITY1'));
+edit('er attr',ex('Entity relationship'),d=>E.setText(d,'a:USER.email','mail'),/string mail/);
+edit('gantt',ex('Gantt'),d=>E.setText(d,'t:a1','Buy servers'),/Buy servers :a1/);
+edit('gantt del',ex('Gantt'),d=>E.remove(d,'t:c1'),(d,c)=>!/Tune/.test(c));
+edit('pie',ex('Pie'),d=>E.setText(d,'slice:Cloud','AWS'),/"AWS" : 17/);
+edit('mind',ex('Mindmap'),d=>E.setText(d,'n:Proxmox','KVM'),/    KVM\n/);
+edit('mind del',ex('Mindmap'),d=>E.remove(d,'n:Proxmox'),(d,c)=>!/VMs/.test(c));
