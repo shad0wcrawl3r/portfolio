@@ -14,3 +14,7 @@ dist-ssr
 wasm/build-*/
 /whisper.cpp/
 a.out.*
+
+tests/k8s-server/.cache/
+playwright-report/
+test-results/
