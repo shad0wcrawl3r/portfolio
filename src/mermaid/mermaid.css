@@ -27,7 +27,8 @@
 /* ─── editor ─────────────────────────────────────── */
 /* The editor fills its pane without its text ever stretching the page. */
 .mm-editor { flex: 1; min-height: 0; position: relative; }
-.mm-editor .cm-editor { position: absolute; inset: 0; background: transparent; color: var(--fg-0); }
+/* CodeMirror sets position: relative !important, so this needs the same to stay inside the pane. */
+.mm-editor .cm-editor { position: absolute !important; inset: 0; background: transparent; color: var(--fg-0); }
 .mm-editor .cm-editor.cm-focused { outline: none; }
 .mm-pane:has(.cm-focused) { border-color: var(--line-strong); }
 .mm-editor .cm-scroller { font-family: var(--font-mono); font-size: 13px; line-height: 22px; }

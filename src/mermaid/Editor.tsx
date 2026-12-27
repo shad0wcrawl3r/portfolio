@@ -40,26 +40,27 @@ const highlight = HighlightStyle.define([
   { tag: t.comment, color: 'var(--fg-2)', fontStyle: 'italic' },
 ]);
 
-const setProblem = StateEffect.define<Problem | null>();
+const setProblem = StateEffect.define<Problem[]>();
 const problemField = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(marks, tr) {
     marks = marks.map(tr.changes);
     for (const e of tr.effects) {
       if (!e.is(setProblem)) continue;
-      const p = e.value;
       const { doc } = tr.state;
-      if (!p?.line) {
-        marks = Decoration.none;
-        continue;
-      }
-      const line = doc.line(Math.min(p.line, doc.lines));
-      const ranges = [Decoration.line({ class: 'mm-bad-line' }).range(line.from)];
-      const to = Math.min(p.to ?? 0, line.to);
-      if (p.from !== undefined && p.from >= line.from && p.from < to) {
-        ranges.push(Decoration.mark({ class: 'mm-bad' }).range(p.from, to));
-      }
-      marks = Decoration.set(ranges);
+      marks = Decoration.set(
+        e.value.flatMap((p) => {
+          if (!p.line) return [];
+          const line = doc.line(Math.min(p.line, doc.lines));
+          const ranges = [Decoration.line({ class: 'mm-bad-line' }).range(line.from)];
+          const to = Math.min(p.to ?? 0, line.to);
+          if (p.from !== undefined && p.from >= line.from && p.from < to) {
+            ranges.push(Decoration.mark({ class: 'mm-bad' }).range(p.from, to));
+          }
+          return ranges;
+        }),
+        true,
+      );
     }
     return marks;
   },
@@ -68,17 +69,20 @@ const problemField = StateField.define<DecorationSet>({
 
 type Props = {
   initial: string;
-  problem: Problem | null;
-  onChange: (code: string) => void;
+  problem: Problem | Problem[] | null;
+  onChange: (code: string, pasted: boolean) => void;
   viewRef: MutableRefObject<EditorView | null>;
   language?: Extension;
   label?: string;
+  onCursor?: (offset: number, typed: boolean) => void;
 };
 
-export function Editor({ initial, problem, onChange, viewRef, language = mermaidLanguage, label = 'Mermaid source' }: Props) {
+export function Editor({ initial, problem, onChange, viewRef, language = mermaidLanguage, label = 'Mermaid source', onCursor }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const change = useRef(onChange);
   change.current = onChange;
+  const cursor = useRef(onCursor);
+  cursor.current = onCursor;
   const first = useRef(initial);
 
   useEffect(() => {
@@ -96,7 +100,8 @@ export function Editor({ initial, problem, onChange, viewRef, language = mermaid
             'aria-label': `${label}. Press Escape, then Tab, to leave the editor.`,
           }),
           EditorView.updateListener.of((u) => {
-            if (u.docChanged) change.current(u.state.doc.toString());
+            if (u.docChanged) change.current(u.state.doc.toString(), u.transactions.some((t) => t.isUserEvent('input.paste') || t.isUserEvent('input.drop')));
+            if (u.docChanged || u.selectionSet) cursor.current?.(u.state.selection.main.from, u.docChanged);
           }),
         ],
       }),
@@ -110,7 +115,7 @@ export function Editor({ initial, problem, onChange, viewRef, language = mermaid
   }, [viewRef, language, label]);
 
   useEffect(() => {
-    viewRef.current?.dispatch({ effects: setProblem.of(problem) });
+    viewRef.current?.dispatch({ effects: setProblem.of(problem ? [problem].flat() : []) });
   }, [problem, viewRef]);
 
   return <div className="mm-editor" ref={host} />;

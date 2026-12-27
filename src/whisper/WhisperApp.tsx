@@ -240,35 +240,21 @@ export function WhisperApp() {
     <div className="page">
       <ToolNav backTo="/tools/" backLabel="tools" />
 
-      <header className="tool-head">
-        <p className="hero-meta">~/whisper</p>
-        <h1 className="tool-title">Record, transcribe and translate, in your browser</h1>
-        <p className="hero-sub">
-          whisper.cpp compiled to WebAssembly, on your GPU when the browser allows it. Recordings and models stay on
-          this machine.
-        </p>
+      <header className="wh-head">
+        <h1>Whisper</h1>
+        <p>Turn speech into text. Recordings and models stay on this machine.</p>
       </header>
-
-      <Settings
-        settings={settings}
-        update={update}
-        cached={cached}
-        locked={lockModel}
-        engine={engine}
-        onGpu={client.onGpu}
-      />
 
       {/* ── recorder ───────────────────────────────── */}
       <div className="terminal wh-term" aria-label="Recorder">
         <div className="term-head">
-          <span className="term-dots" aria-hidden><i /><i /><i /></span>
-          <span>rec · mic</span>
+          <span>Recorder</span>
           <span className="wh-state">
             <span className={`wh-meter${recording ? ' on' : ''}`} aria-hidden>
               <i style={{ transform: `scaleX(${recording ? Math.max(0.04, Math.min(1, level * 3)) : 0})` }} />
             </span>
             <span className={`wh-dot ${recording ? 'listening' : 'idle'}`} aria-hidden />
-            {recording ? `recording ${clock(recSeconds)}` : 'idle'}
+            {recording ? `Recording ${clock(recSeconds)}` : 'Ready'}
           </span>
         </div>
         <div className="term-body wh-body wh-live" aria-live="polite">
@@ -328,10 +314,10 @@ export function WhisperApp() {
             />
           </label>
           <span className="wh-opts">
-            <Toggle label="live preview" checked={settings.live} disabled={recording} onChange={(v) => update({ live: v })} />
-            <Toggle label="then transcribe" checked={settings.autoTranscribe} onChange={(v) => update({ autoTranscribe: v })} />
+            <Toggle label="Live preview" checked={settings.live} disabled={recording} onChange={(v) => update({ live: v })} />
+            <Toggle label="Then transcribe" checked={settings.autoTranscribe} onChange={(v) => update({ autoTranscribe: v })} />
             <Toggle
-              label="then translate"
+              label="Then translate"
               checked={settings.autoTranslate && canTranslate}
               disabled={!canTranslate}
               title={canTranslate ? undefined : 'Translation needs large-v3'}
@@ -341,11 +327,20 @@ export function WhisperApp() {
         </div>
       </div>
 
+      <Settings
+        settings={settings}
+        update={update}
+        cached={cached}
+        locked={lockModel}
+        engine={engine}
+        onGpu={client.onGpu}
+      />
+
       {/* ── recordings ─────────────────────────────── */}
       <div className="section-header wh-section">
         <h2 className="section-tag">Recordings</h2>
         <span className="section-rule" />
-        <span className="section-hint">{recordings.length ? `${recordings.length} in this browser` : 'none yet'}</span>
+        <span className="section-hint">{recordings.length ? `${recordings.length} in this browser` : 'None yet'}</span>
       </div>
 
       {jobError && (
@@ -412,7 +407,7 @@ export function WhisperApp() {
       )}
 
       <p className="wh-note">
-        Models come from{' '}
+        This is whisper.cpp compiled to WebAssembly. Models come from{' '}
         <a href="https://huggingface.co/ggerganov/whisper.cpp" target="_blank" rel="noreferrer">
           ggerganov/whisper.cpp
         </a>{' '}
@@ -449,16 +444,16 @@ function Settings({
       : `${MODELS[engine.model].label} on CPU · ${Math.min(8, navigator.hardwareConcurrency || 4)} threads${
           engine.variant === 'gpu' ? ' (GPU init failed, fell back)' : settings.compute === 'auto' && engine.gpuNote ? ` · ${engine.gpuNote}` : ''
         }`;
-  } else if (engine.status === 'downloading') compute = `downloading ${m.label} ${Math.round(engine.download * 100)}%`;
-  else if (engine.status === 'loading') compute = `loading ${m.label}…`;
-  else if (engine.status === 'starting') compute = 'starting engine…';
+  } else if (engine.status === 'downloading') compute = `Downloading ${m.label} ${Math.round(engine.download * 100)}%`;
+  else if (engine.status === 'loading') compute = `Loading ${m.label}…`;
+  else if (engine.status === 'starting') compute = 'Starting engine…';
   else if (engine.status === 'error') compute = engine.error ?? 'error';
-  else compute = 'model loads on first use';
+  else compute = 'Loads on first use';
 
   return (
     <section className="wh-settings" aria-label="Settings">
       <div className="wh-row">
-        <span className="wh-k">model</span>
+        <span className="wh-k">Model</span>
         <div className="wh-models" role="radiogroup" aria-label="Model">
           {MODEL_ORDER.map((id) => (
             <button
@@ -483,7 +478,7 @@ function Settings({
         </div>
       </div>
       <div className="wh-row">
-        <span className="wh-k">language</span>
+        <span className="wh-k">Language</span>
         {m.multilingual ? (
           <select className="select" value={settings.lang} disabled={locked} onChange={(e) => update({ lang: e.target.value })}>
             {LANGS.map(([v, n]) => (
@@ -493,7 +488,7 @@ function Settings({
         ) : (
           <span className="wh-v">English only</span>
         )}
-        <span className="wh-k wh-k2">compute</span>
+        <span className="wh-k wh-k2">Run on</span>
         <div className="seg" role="radiogroup" aria-label="Compute">
           {(['auto', 'gpu', 'cpu'] as Compute[]).map((c) => {
             const noGpu = c === 'gpu' && gpuOk === false;
@@ -650,17 +645,17 @@ function Detail({
         </button>
         <span className="wh-spacer" />
         <button type="button" className="btn-text" onClick={() => download(`${base}.${extFor(rec.mime)}`, rec.blob)}>
-          <Download size={14} strokeWidth={1.5} /> audio
+          <Download size={14} strokeWidth={1.5} /> Audio
         </button>
         {confirmDelete ? (
           <span className="wh-confirm">
-            delete?
-            <button type="button" className="btn-text" onClick={onDelete}>yes</button>
-            <button type="button" className="btn-text" onClick={() => setConfirmDelete(false)}>no</button>
+            Delete?
+            <button type="button" className="btn-text" onClick={onDelete}>Yes</button>
+            <button type="button" className="btn-text" onClick={() => setConfirmDelete(false)}>No</button>
           </span>
         ) : (
           <button type="button" className="btn-text" disabled={!!running} onClick={() => setConfirmDelete(true)}>
-            <Trash2 size={14} strokeWidth={1.5} /> delete
+            <Trash2 size={14} strokeWidth={1.5} /> Delete
           </button>
         )}
       </div>
@@ -669,7 +664,7 @@ function Detail({
         <div className="term-head wh-tabs">
           {(['transcript', 'translation'] as Kind[]).map((k) => (
             <button key={k} type="button" className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>
-              {k}
+              {k === 'transcript' ? 'Transcript' : 'Translation'}
               {rec[k] && <Check size={12} strokeWidth={2} />}
             </button>
           ))}
@@ -677,14 +672,14 @@ function Detail({
             {live ? (
               <>
                 {/* whisper reports progress per 30 s window, so short clips sit at 0 until done */}
-                {live.progress > 0 ? `${Math.round(live.progress * 100)}% · ` : 'working · '}
+                {live.progress > 0 ? `${Math.round(live.progress * 100)}% · ` : 'Working · '}
                 {clock((performance.now() - live.startedAt) / 1000)}
-                <button type="button" className="pane-btn" onClick={onCancel}>cancel</button>
+                <button type="button" className="pane-btn" onClick={onCancel}>Cancel</button>
               </>
             ) : out ? (
               `${MODELS[out.model]?.label ?? out.model} · ${out.lang} · ${out.gpu ? 'GPU' : 'CPU'} · ${(out.ms / 1000).toFixed(1)} s`
             ) : queued.includes(tab) ? (
-              'queued'
+              'Queued'
             ) : null}
           </span>
         </div>
@@ -729,7 +724,7 @@ function Detail({
                 }}
               >
                 {copied ? <Check size={13} strokeWidth={1.5} /> : <Copy size={13} strokeWidth={1.5} />}
-                {copied ? 'copied' : 'copy'}
+                {copied ? 'Copied' : 'Copy'}
               </button>
               <button type="button" onClick={() => save('txt')}>.txt</button>
               <button type="button" onClick={() => save('srt')}>.srt</button>

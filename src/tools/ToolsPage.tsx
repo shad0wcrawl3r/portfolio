@@ -25,7 +25,6 @@ export function ToolsPage() {
               <a className="tl-row" href={t.href}>
                 <span className="tl-name">{t.slug}/</span>
                 <span className="tl-desc">{t.description}</span>
-                <span className="tl-tech">{t.tech}</span>
                 <ArrowRight className="tl-go" size={16} strokeWidth={1.5} aria-hidden />
               </a>
             </li>

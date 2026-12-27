@@ -1,76 +1,46 @@
-// Reads Kubernetes Secrets from YAML or JSON. Edits patch the source text in place,
+// The key-value content of Secrets and ConfigMaps. Edits patch the source text in place,
 // so comments, order and formatting survive.
-import { LineCounter, isAlias, isMap, isScalar, isSeq, parseAllDocuments, type Pair, type YAMLMap } from 'yaml';
-import { fromBase64, readBytes, toBase64, type Decoded } from './base64';
+import { isAlias, isMap, isScalar, type Pair, type YAMLMap } from 'yaml';
+import { fromBase64, readBytes, toBase64, type Decoded } from '../decode/base64';
+import { keyOf, written, type Resource } from './model';
 
-export type Field = 'data' | 'stringData';
+type Field = 'data' | 'stringData' | 'binaryData';
 export type Entry = {
   field: Field;
+  encoded: boolean;
   key: string;
   /** The value as written in the source. */
   raw: string;
   value: Decoded | null;
-  /** Why the value couldn't be decoded. */
+  /** Why the value can't be shown or edited. */
   error?: string;
   pair: Pair;
   map: YAMLMap;
 };
-export type Secret = { name: string; namespace: string; type: string; map: YAMLMap; entries: Entry[] };
-export type Parsed = { secrets: Secret[]; others: string[]; problem: { message: string; line?: number } | null };
 
 type Range = [number, number, number];
 const rangeOf = (node: unknown) => (node as { range?: Range | null } | null)?.range ?? null;
-const textOf = (node: unknown) => (isScalar(node) ? String(node.value ?? '') : '');
+const textOf = (node: unknown) => (isScalar(node) ? written(node) : '');
 
-export function parseSecrets(source: string): Parsed {
-  const lines = new LineCounter();
-  // "failsafe" keeps every scalar as written: base64 such as 12345678 or 1e10 is not a number here.
-  const docs = parseAllDocuments(source, { schema: 'failsafe', lineCounter: lines, prettyErrors: false });
-  const out: Parsed = { secrets: [], others: [], problem: null };
-  if (!Array.isArray(docs)) return out;
+export const hasValues = (r: Resource) => (r.kind === 'Secret' || r.kind === 'ConfigMap') && (r.apiVersion === 'v1' || !r.apiVersion);
 
-  function visit(node: unknown) {
-    if (!isMap(node)) return;
-    const kind = textOf(node.get('kind', true));
-    const items = node.get('items', true);
-    if (kind.endsWith('List') && isSeq(items)) return items.items.forEach(visit);
-    const hasData = isMap(node.get('data', true)) || isMap(node.get('stringData', true));
-    if (kind !== 'Secret' && (kind || !hasData)) return void (kind && out.others.push(kind));
-    const meta = node.get('metadata', true);
-    const field = (k: string) => (isMap(meta) ? textOf(meta.get(k, true)) : '');
-    out.secrets.push({
-      name: field('name') || field('generateName'),
-      namespace: field('namespace'),
-      type: textOf(node.get('type', true)),
-      map: node,
-      entries: (['data', 'stringData'] as const).flatMap((f) => entriesOf(node, f)),
+export function entriesOf(r: Resource): Entry[] {
+  const fields: Field[] = r.kind === 'Secret' ? ['data', 'stringData'] : ['data', 'binaryData'];
+  return fields.flatMap((field) => {
+    const map = r.node.get(field, true);
+    if (!isMap(map)) return [];
+    const encoded = field === 'binaryData' || (field === 'data' && r.kind === 'Secret');
+    return (map.items as Pair[]).map((pair) => {
+      const entry = { field, encoded, key: keyOf(pair), raw: textOf(pair.value), pair, map };
+      if (isAlias(pair.value)) return { ...entry, value: null, error: 'This is a YAML alias. Edit the value it points to.' };
+      if (pair.value && !isScalar(pair.value)) return { ...entry, value: null, error: 'This has to be text, not a list or a map.' };
+      if (!encoded) return { ...entry, value: readBytes(new TextEncoder().encode(entry.raw)) };
+      try {
+        return { ...entry, value: readBytes(fromBase64(entry.raw)) };
+      } catch (e) {
+        return { ...entry, value: null, error: `Not valid base64. ${(e as Error).message}` };
+      }
     });
-  }
-
-  for (const doc of docs) {
-    const e = doc.errors[0];
-    if (e) {
-      out.problem = { message: e.message.split('\n')[0], line: lines.linePos(e.pos[0]).line };
-      return out;
-    }
-    visit(doc.contents);
-  }
-  return out;
-}
-
-function entriesOf(secret: YAMLMap, field: Field): Entry[] {
-  const map = secret.get(field, true);
-  if (!isMap(map)) return [];
-  return map.items.map((pair) => {
-    const entry = { field, key: textOf(pair.key), raw: textOf(pair.value), pair: pair as Pair, map };
-    if (isAlias(pair.value)) return { ...entry, value: null, error: 'This is a YAML alias. Edit the value it points to.' };
-    if (pair.value && !isScalar(pair.value)) return { ...entry, value: null, error: 'A Secret value has to be text, not a list or a map.' };
-    if (field === 'stringData') return { ...entry, value: readBytes(new TextEncoder().encode(entry.raw)) };
-    try {
-      return { ...entry, value: readBytes(fromBase64(entry.raw)) };
-    } catch (e) {
-      return { ...entry, value: null, error: `Not valid base64. ${(e as Error).message}` };
-    }
   });
 }
 
@@ -80,7 +50,7 @@ const splice = (s: string, from: number, to: number, text: string) => s.slice(0,
 const column = (s: string, at: number) => at - (s.lastIndexOf('\n', at - 1) + 1);
 
 /** A YAML scalar that every parser reads back as this exact string. */
-function scalar(value: string, indent: number, flow: boolean) {
+export function scalar(value: string, indent: number, flow: boolean) {
   if (!flow) {
     const plain = /^[A-Za-z][\w+/.-]*={0,2}$/.test(value) && !/^(true|false|yes|no|on|off|y|n|null)$/i.test(value);
     if (plain) return value;
@@ -111,7 +81,7 @@ function setRaw(source: string, e: Entry, value: string) {
 }
 
 export const setValue = (source: string, e: Entry, value: string) =>
-  setRaw(source, e, e.field === 'data' ? toBase64(value) : value);
+  setRaw(source, e, e.encoded ? toBase64(value) : value);
 
 /** For plain text sitting under `data` by mistake. */
 export const encodeInPlace = (source: string, e: Entry) => setRaw(source, e, toBase64(e.raw));
@@ -138,14 +108,15 @@ export function removeEntry(source: string, e: Entry) {
 
 export const validKey = (key: string) => /^[-._a-zA-Z0-9]{1,253}$/.test(key);
 
-export function addEntry(source: string, secret: Secret, key: string) {
-  const field: Field = secret.entries.length && secret.entries.every((e) => e.field === 'stringData') ? 'stringData' : 'data';
-  const node = secret.map.get(field, true);
+export function addEntry(source: string, r: Resource, key: string) {
+  const entries = entriesOf(r);
+  const field: Field = entries.length && entries.every((e) => e.field === 'stringData') ? 'stringData' : 'data';
+  const node = r.node.get(field, true);
   if (isMap(node) && node.flow) return rewriteFlow(source, node, [...pairsOf(node), [key, '']]);
-  if (secret.map.flow) {
+  if (r.node.flow) {
     // A JSON Secret without this section yet: add the section after the opening brace.
-    const at = rangeOf(secret.map)![0] + 1;
-    return splice(source, at, at, `\n  "${field}": {"${key}": ""}${secret.map.items.length ? ',' : ''}`);
+    const at = rangeOf(r.node)![0] + 1;
+    return splice(source, at, at, `\n  "${field}": {"${key}": ""}${r.node.items.length ? ',' : ''}`);
   }
   const name = scalar(key, 0, false);
   const last = isMap(node) ? node.items[node.items.length - 1] : null;
@@ -155,10 +126,10 @@ export function addEntry(source: string, secret: Secret, key: string) {
     line = `${' '.repeat(column(source, rangeOf(last.key)![0]))}${name}: ""`;
     at = rangeOf(last.value)?.[1] || rangeOf(last.key)![1] + 1;
   } else {
-    const pad = ' '.repeat(column(source, rangeOf(secret.map.items[0].key)![0]));
-    const own = secret.map.items.find((p) => textOf(p.key) === field);
+    const pad = ' '.repeat(column(source, rangeOf(r.node.items[0].key)![0]));
+    const own = r.node.items.find((p) => textOf(p.key) === field);
     line = `${own ? '' : `${pad}${field}:\n`}${pad}  ${name}: ""`;
-    const after = own ?? secret.map.items[secret.map.items.length - 1];
+    const after = own ?? r.node.items[r.node.items.length - 1];
     at = own ? source.indexOf(':', rangeOf(own.key)![1]) + 1 : (rangeOf(after.value)?.[1] ?? rangeOf(after.key)![1] + 1);
   }
   // Go to the end of that line, past any comment.

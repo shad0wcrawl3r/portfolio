@@ -233,7 +233,6 @@ export function MermaidApp() {
       <main className="mm-split">
         <section className="terminal mm-pane" aria-label="Source">
           <div className="term-head">
-            <span className="term-dots" aria-hidden><i /><i /><i /></span>
             <span>diagram.mmd</span>
             <select
               className="select mm-examples"

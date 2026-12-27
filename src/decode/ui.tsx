@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { trackOnce } from '../analytics';
 
-export type Mode = 'secret' | 'base64' | 'jwt';
+export type Mode = 'base64' | 'jwt';
 
 /** Only ever the mode and the kind of action, never what was pasted. */
 export const used = (mode: Mode, action: string) => trackOnce('decoder_used', { mode, action });
@@ -30,7 +30,7 @@ export function CopyButton({ text, label = 'Copy', disabled }: { text: string; l
 /** Plain text entry: no spellcheck, autofill or corrections, which could change or share a secret. */
 export const RAW = { spellCheck: false, autoComplete: 'off', autoCorrect: 'off', autoCapitalize: 'off', 'data-gramm': 'false' } as const;
 
-export function Seg<T extends string>({ label, options, value, onChange }: { label: string; options: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void }) {
+export function Seg<T extends string>({ label, options, value, onChange }: { label: string; options: readonly (readonly [T, ReactNode])[]; value: T; onChange: (v: T) => void }) {
   return (
     <div className="seg" role="group" aria-label={label}>
       {options.map(([v, text]) => (

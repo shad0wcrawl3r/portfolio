@@ -32,6 +32,7 @@ type Props = {
 export function Canvas(props: Props) {
   const { drawing, tone, stale, stageRef, selected, linkable, editing, onSelect, onEditing, onText, onLink, onRemove, onUndo } = props;
   const box = useRef<HTMLDivElement>(null);
+  const zoomBar = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 });
   const touched = useRef(false); // once moved by hand, typing no longer re-fits
   const pointers = useRef(new Map<number, Point>());
@@ -46,9 +47,17 @@ export function Canvas(props: Props) {
     const el = box.current;
     if (!el || !width || !height) return;
     const pad = Math.min(32, el.clientWidth * 0.06);
-    const k = clampZoom(Math.min(1.25, (el.clientWidth - pad * 2) / width, (el.clientHeight - pad * 2) / height));
+    const place = (foot: number) => {
+      const room = el.clientHeight - foot;
+      const k = clampZoom(Math.min(1.25, (el.clientWidth - pad * 2) / width, (room - pad * 2) / height));
+      return { k, x: (el.clientWidth - width * k) / 2, y: (room - height * k) / 2 };
+    };
+    let next = place(0);
+    // If the diagram reaches under the zoom buttons, fit it above them instead.
+    const z = zoomBar.current;
+    if (z && next.x + width * next.k > z.offsetLeft - 8 && next.y + height * next.k > z.offsetTop - 8) next = place(el.clientHeight - z.offsetTop);
     touched.current = false;
-    setView({ k, x: (el.clientWidth - width * k) / 2, y: (el.clientHeight - height * k) / 2 });
+    setView(next);
   }, [width, height]);
 
   useLayoutEffect(() => {
@@ -258,7 +267,7 @@ export function Canvas(props: Props) {
           )}
         </div>
       )}
-      <div className="mm-zoom">
+      <div className="mm-zoom" ref={zoomBar}>
         <button type="button" onClick={() => zoom(0.8)} aria-label="Zoom out"><Minus size={14} strokeWidth={1.5} /></button>
         <span>{Math.round(view.k * 100)}%</span>
         <button type="button" onClick={() => zoom(1.25)} aria-label="Zoom in"><Plus size={14} strokeWidth={1.5} /></button>

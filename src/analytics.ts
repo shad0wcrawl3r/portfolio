@@ -6,8 +6,8 @@ import type { PostHog } from 'posthog-js';
 // Both are public by design: they can only send events, not read them.
 const POSTHOG_TOKEN = 'phc_nGws9okW3wbnVv3M589PjiiVYbHy2F6mWorohcBVRDh9';
 const POSTHOG_HOST = 'https://eu.i.posthog.com';
-// From Cloudflare → Web Analytics → Manage site.
-const CLOUDFLARE_TOKEN = 'c63e62b9b262408d84f944be0223f53a';
+// Not a secret: Cloudflare puts this ID in the page source of every site it measures.
+const CLOUDFLARE_SITE_ID = 'c63e62b9b262408d84f944be0223f53a';
 
 type Props = Record<string, string | number | boolean | undefined>;
 
@@ -43,13 +43,13 @@ function addBeacon() {
   const beacon = document.createElement('script');
   beacon.type = 'module'; // fetched with CORS, which the isolated Whisper page needs
   beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
-  beacon.dataset.cfBeacon = JSON.stringify({ token: CLOUDFLARE_TOKEN, spa: false });
+  beacon.dataset.cfBeacon = JSON.stringify({ token: CLOUDFLARE_SITE_ID, spa: false });
   document.head.append(beacon);
 }
 
 async function start() {
-  // The decoder handles secrets, so it runs no third-party script. See its policy in vite.config.ts.
-  if (!location.pathname.startsWith('/decode')) addBeacon();
+  // These pages handle secrets, so they run no third-party script. See their policy in vite.config.ts.
+  if (!/^\/(decode|k8s)\//.test(location.pathname)) addBeacon();
   const { default: client } = await import('posthog-js/dist/module.slim.no-external');
   client.init(POSTHOG_TOKEN, {
     api_host: POSTHOG_HOST,

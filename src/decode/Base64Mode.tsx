@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Download, Upload } from 'lucide-react';
 import { download } from '../whisper/format';
 import { fromBase64, readBytes, size, toBase64, type Decoded } from './base64';
@@ -7,7 +7,7 @@ import { CopyButton, RAW, used } from './ui';
 const LIMIT = 5 * 1024 * 1024;
 type Input = { from: 'plain'; text: string } | { from: 'encoded'; text: string } | { from: 'file'; name: string; bytes: Uint8Array };
 
-export function Base64Mode() {
+export function Base64Mode({ tabs }: { tabs: ReactNode }) {
   // The side edited last is the input; the other side follows it.
   const [input, setInput] = useState<Input>({ from: 'plain', text: '' });
   const [urlSafe, setUrlSafe] = useState(false);
@@ -49,7 +49,8 @@ export function Base64Mode() {
     <>
       <section className="terminal mm-pane" aria-label="Plain text">
         <div className="term-head">
-          <span>Plain text</span>
+          {tabs}
+          <span className="dc-side">Plain text</span>
           <button type="button" className="pane-btn dc-end" onClick={() => file.current?.click()}>
             <Upload size={13} strokeWidth={1.5} aria-hidden /> Open file
           </button>
